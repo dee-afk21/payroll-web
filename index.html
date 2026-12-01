@@ -286,30 +286,42 @@
     .latest h2 { margin: 2px 0 0; font-size: var(--fs-title); letter-spacing: -.02em; line-height: 1.2; }
     .latest-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 2px 10px; }
+    /* Bar pilih tahun: menempel di bawah header saat di-scroll */
+    .year-bar {
+      position: sticky; top: var(--topbar-h, 56px); z-index: 8;
+      margin: 0 calc(var(--gutter) * -1) 10px; padding: 6px 0 8px;
+      background: var(--bg);
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s;
+    }
+    .year-bar.stuck { border-bottom-color: var(--line); }
+    .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 var(--gutter) 8px; }
     .list-head h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
-    .list-head span { color: var(--muted); font-size: 13px; }
+    .list-head > span { color: var(--muted); font-size: 13px; white-space: nowrap; }
 
     .chips {
-      display: flex; gap: 6px; margin: 0 calc(var(--gutter) * -1) 12px; padding: 2px var(--gutter) 4px;
-      overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
+      position: relative;
+      display: flex; gap: 6px; padding: 0 var(--gutter);
+      overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
     }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
-      flex: none; scroll-snap-align: start;
-      min-height: 44px; padding: 0 16px;
-      font-size: 13.5px; font-weight: 600; color: var(--ink-2);
-      background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
-      transition: background-color .18s, color .18s, border-color .18s;
+      position: relative; z-index: 1; flex: none;
+      min-height: 44px; min-width: 64px; padding: 0 16px;
+      font-size: 14px; font-weight: 600; color: var(--ink-2);
+      background: transparent; border: 1px solid var(--line-strong); border-radius: 999px;
+      transition: color .2s, border-color .2s;
     }
-    .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+    .chip:hover { border-color: var(--muted); }
+    .chip[aria-pressed="true"] { color: var(--bg); border-color: transparent; }
+    .chip-pill {
+      position: absolute; left: 0; top: 0; z-index: 0; height: 44px; width: 0;
+      background: var(--ink); border-radius: 999px; pointer-events: none;
+      transition: transform .4s var(--ease), width .4s var(--ease);
+    }
+    .chip-pill.instant { transition: none; }
 
-    .group { content-visibility: auto; contain-intrinsic-size: auto 480px; }
-    .group + .group { margin-top: 18px; }
-    .group-title {
-      display: flex; justify-content: space-between; align-items: baseline;
-      margin: 0 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em;
-    }
+    #list { touch-action: pan-y; }
     .rows { margin: 0; padding: 0; list-style: none; overflow: hidden; }
     .rows li + li { border-top: 1px solid var(--line); }
     .row {
@@ -389,7 +401,6 @@
       .auth-form { padding: 32px; }
       .latest { grid-template-columns: 1fr auto; align-items: center; padding: 20px 22px; }
       .latest-actions { grid-template-columns: auto auto; }
-      .chips { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
       .rows { display: grid; grid-template-columns: 1fr 1fr; }
       .rows li + li { border-top: 0; }
       .rows li { border-bottom: 1px solid var(--line); }
@@ -591,11 +602,13 @@
           </div>
         </div>
 
-        <div class="list-head">
-          <h2 id="arsipTitle">Arsip</h2>
-          <span id="count"></span>
+        <div class="year-bar" id="yearBar">
+          <div class="list-head">
+            <h2 id="arsipTitle">Arsip <span id="arsipYear"></span></h2>
+            <span id="count" aria-live="polite"></span>
+          </div>
+          <div class="chips" id="chips" role="group" aria-label="Pilih tahun"></div>
         </div>
-        <div class="chips" id="chips" role="group" aria-label="Filter tahun"></div>
 
         <div id="list"></div>
         <div id="empty" class="panel empty" hidden>
@@ -644,7 +657,7 @@
     var TIMEOUT_MS = 30000;
 
     var $ = function (id) { return document.getElementById(id); };
-    var state = { data: null, token: null, remember: false, year: "all" };
+    var state = { data: null, token: null, remember: false, year: null };
     var installEvt = null;
     var toastTimer;
 
@@ -756,13 +769,32 @@
       $("formLogin").addEventListener("submit", onLogin);
       $("btnLogout").addEventListener("click", function () { endSession("Anda telah keluar."); });
 
+      // Pilih tahun: klik chip, panah kiri/kanan, atau geser (swipe) daftar
       $("chips").addEventListener("click", function (e) {
         var b = e.target.closest("[data-year]");
-        if (!b || b.dataset.year === state.year) return;
-        state.year = b.dataset.year;
-        renderChips();
-        renderList();
+        if (b) selectYear(b.dataset.year);
       });
+      $("chips").addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        stepYear(e.key === "ArrowRight" ? 1 : -1, true);
+      });
+      var touch = null;
+      $("list").addEventListener("touchstart", function (e) {
+        var t = e.touches[0];
+        touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+      }, { passive: true });
+      $("list").addEventListener("touchend", function (e) {
+        if (!touch) return;
+        var t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+        var quick = Date.now() - touch.at < 700;
+        touch = null;
+        if (quick && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) stepYear(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      window.addEventListener("resize", function () { placePill(false); });
+
+      // Tinggi header -> posisi sticky bar tahun
+      if ("ResizeObserver" in window) new ResizeObserver(setTopbarH).observe($("topbar"));
       $("list").addEventListener("click", function (e) {
         var b = e.target.closest("[data-i]");
         if (b) openViewer(state.data.slip[Number(b.dataset.i)]);
@@ -817,7 +849,12 @@
         if (ticking) return;
         ticking = true;
         requestAnimationFrame(function () {
-          topbar.classList.toggle("scrolled", window.scrollY > 4);
+          // Saat bar tahun menempel, garis batas pindah ke bar tahun (header & bar terlihat menyatu)
+          var bar = $("yearBar");
+          var stuck = !bar.hidden && bar.offsetParent !== null &&
+            bar.getBoundingClientRect().top <= topbar.offsetHeight + 0.5 && window.scrollY > 4;
+          bar.classList.toggle("stuck", stuck);
+          topbar.classList.toggle("scrolled", window.scrollY > 4 && !stuck);
           ticking = false;
         });
       }, { passive: true });
@@ -845,7 +882,7 @@
         if (!res || res.error || !res.profil) return fail((res && res.error) || "Respons server tidak valid.");
         state.token = res.token || null;
         state.remember = $("remember").checked;
-        state.year = "all";
+        state.year = null;
         persist(res);
         $("pass").value = "";
         showApp(res, { animate: true });
@@ -898,7 +935,7 @@
         try { api({ action: "logout", token: state.token }).catch(function () {}); } catch (e) {}
       }
       store.clear();
-      state = { data: null, token: null, remember: false, year: "all" };
+      state = { data: null, token: null, remember: false, year: null };
       $("formLogin").reset();
       $("nikCount").textContent = "0/16";
       $("nikCount").className = "";
@@ -927,8 +964,8 @@
     function showApp(data, opt) {
       state.data = data;
       var p = data.profil, slip = data.slip || [];
-      if (!opt.keepYear) state.year = "all";
-      if (state.year !== "all" && !slip.some(function (s) { return s.tahun === state.year; })) state.year = "all";
+      var ys = yearsOf(slip);
+      if (!opt.keepYear || ys.indexOf(state.year) === -1) state.year = ys[0] || null; // default: tahun terbaru
 
       $("greet").textContent = salam() + ",";
       $("nama").textContent = p.nama;
@@ -955,65 +992,113 @@
       }
 
       renderChips();
-      renderList(opt.animate !== false);
+      renderList(opt.animate !== false ? "rise" : null);
 
       if ($("appView").hidden) swap($("appView"), $("loginView"));
       document.title = "Slip Gaji · " + firstName(p.nama);
+      setTopbarH();
+      placePill(false);
     }
 
-    function years() {
+    function setTopbarH() {
+      var h = $("topbar").offsetHeight;
+      if (h) document.documentElement.style.setProperty("--topbar-h", h + "px");
+    }
+
+    function yearsOf(slip) {
       var seen = {}, out = [];
-      (state.data.slip || []).forEach(function (s) {
+      (slip || []).forEach(function (s) {
         if (!seen[s.tahun]) { seen[s.tahun] = 1; out.push(s.tahun); }
       });
-      return out;
+      return out; // terbaru -> terlama (data sudah diurutkan server)
     }
+    function years() { return yearsOf(state.data.slip); }
 
     function renderChips() {
       var ys = years(), box = $("chips");
+      $("yearBar").hidden = ys.length === 0;
       box.hidden = ys.length < 2;
       var frag = document.createDocumentFragment();
-      ["all"].concat(ys).forEach(function (y) {
+      var pill = document.createElement("span");
+      pill.className = "chip-pill instant";
+      pill.setAttribute("aria-hidden", "true");
+      frag.appendChild(pill);
+      ys.forEach(function (y) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "chip";
         b.dataset.year = y;
-        b.textContent = y === "all" ? "Semua" : y;
+        b.textContent = y;
         b.setAttribute("aria-pressed", String(state.year === y));
+        b.tabIndex = state.year === y ? 0 : -1; // roving tabindex: panah kiri/kanan untuk pindah
         frag.appendChild(b);
       });
       box.textContent = "";
       box.appendChild(frag);
     }
 
-    function renderList(animate) {
+    // Geser "pill" gelap ke chip aktif & pastikan chip terlihat di bar yang bisa di-scroll
+    function placePill(animate) {
+      var box = $("chips"), pill = box.querySelector(".chip-pill");
+      var chip = box.querySelector('[aria-pressed="true"]');
+      if (!pill || !chip || !chip.offsetWidth) return;
+      pill.classList.toggle("instant", !animate);
+      pill.style.width = chip.offsetWidth + "px";
+      pill.style.height = chip.offsetHeight + "px";
+      pill.style.transform = "translate(" + chip.offsetLeft + "px," + chip.offsetTop + "px)";
+      var target = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+      if (box.scrollWidth > box.clientWidth) {
+        box.scrollTo({ left: Math.max(0, target), behavior: animate && !reducedMotion() ? "smooth" : "auto" });
+      }
+    }
+
+    function stepYear(dir, focus) {
+      var ys = years(), i = ys.indexOf(state.year) + dir;
+      if (i < 0 || i >= ys.length) {
+        // ujung daftar: beri umpan balik kecil, bukan diam saja
+        if (!reducedMotion()) $("list").animate(
+          [{ transform: "translateX(0)" }, { transform: "translateX(" + (-dir * 10) + "px)" }, { transform: "translateX(0)" }],
+          { duration: 260, easing: "ease-out" });
+        return;
+      }
+      selectYear(ys[i]);
+      if (focus) { var c = $("chips").querySelector('[data-year="' + ys[i] + '"]'); if (c) c.focus(); }
+    }
+
+    function selectYear(y) {
+      var ys = years(), from = ys.indexOf(state.year), to = ys.indexOf(y);
+      if (to === -1 || y === state.year) return;
+      state.year = y;
+      $("chips").querySelectorAll(".chip").forEach(function (c) {
+        var on = c.dataset.year === y;
+        c.setAttribute("aria-pressed", String(on));
+        c.tabIndex = on ? 0 : -1;
+      });
+      placePill(true);
+      renderList(to > from ? "left" : "right");
+
+      // Jika bar sedang menempel (user sudah scroll ke bawah), bawa awal daftar tepat di bawah bar
+      var bar = $("yearBar");
+      var listTop = $("list").getBoundingClientRect().top + window.scrollY;
+      var want = listTop - $("topbar").offsetHeight - bar.offsetHeight - 6;
+      if (window.scrollY > want + 1) window.scrollTo({ top: want, behavior: reducedMotion() ? "auto" : "smooth" });
+    }
+
+    function reducedMotion() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+    // mode: "rise" (muat awal, rows bertahap), "left"/"right" (ganti tahun, geser sesuai arah), null (tanpa animasi)
+    function renderList(mode) {
       var slip = state.data.slip || [];
       var list = $("list");
       var frag = document.createDocumentFragment();
-      var groups = {}, order = [], shown = 0;
+      var shown = 0;
 
+      var ul = document.createElement("ul");
+      ul.className = "rows panel";
       slip.forEach(function (s, i) {
-        if (state.year !== "all" && s.tahun !== state.year) return;
-        if (!groups[s.tahun]) { groups[s.tahun] = []; order.push(s.tahun); }
-        groups[s.tahun].push(i);
-      });
-
-      order.forEach(function (y) {
-        var sec = document.createElement("section");
-        sec.className = "group";
-        var h = document.createElement("h3");
-        h.className = "group-title";
-        h.innerHTML = "<span></span><span></span>";
-        h.firstChild.textContent = y;
-        h.lastChild.textContent = groups[y].length + " slip";
-        sec.appendChild(h);
-
-        var ul = document.createElement("ul");
-        ul.className = "rows panel";
-        groups[y].forEach(function (i) {
-          var s = slip[i];
+          if (s.tahun !== state.year) return;
           var li = document.createElement("li");
-          if (animate) li.style.animationDelay = Math.min(shown, 10) * 28 + "ms";
+          if (mode === "rise") li.style.animationDelay = Math.min(shown, 10) * 28 + "ms";
           else li.style.animation = "none";
           shown++;
 
@@ -1032,15 +1117,21 @@
           b.querySelector(".row-sub").textContent = "Slip gaji " + short(s);
           li.appendChild(b);
           ul.appendChild(li);
-        });
-        sec.appendChild(ul);
-        frag.appendChild(sec);
       });
+      if (shown) frag.appendChild(ul);
 
       list.textContent = "";
       list.appendChild(frag);
-      $("count").textContent = shown ? shown + " dokumen" : "";
+      $("arsipYear").textContent = state.year || "";
+      $("count").textContent = shown ? shown + " slip" : "";
       $("empty").hidden = slip.length > 0;
+
+      if ((mode === "left" || mode === "right") && !reducedMotion() && list.animate) {
+        var dx = mode === "left" ? 28 : -28;
+        list.animate(
+          [{ opacity: 0, transform: "translateX(" + dx + "px)" }, { opacity: 1, transform: "none" }],
+          { duration: 300, easing: "cubic-bezier(.22,.8,.24,1)" });
+      }
     }
 
     /* ---------------- Viewer ---------------- */
