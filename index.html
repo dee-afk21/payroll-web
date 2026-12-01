@@ -55,6 +55,14 @@
       --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --safe-t: env(safe-area-inset-top, 0px);
       --safe-b: env(safe-area-inset-bottom, 0px);
+      /* Ukuran fluid: menyesuaikan lebar & tinggi layar (HP 4" 320x568 s.d. desktop) */
+      --gutter: clamp(14px, 4.4vw, 24px);
+      --gap-y: clamp(14px, 3.2vh, 28px);
+      --input-h: clamp(44px, 6.6vh, 50px);
+      --btn-h: clamp(46px, 7vh, 52px);
+      --fs-h1: clamp(22px, min(7.2vw, 5vh), 40px);
+      --fs-name: clamp(21px, 6.4vw, 30px);
+      --fs-title: clamp(18px, 5.6vw, 22px);
     }
     /* Tema gelap: ikut sistem, kecuali pengguna memilih manual (data-theme di <html>) */
     @media (prefers-color-scheme: dark) {
@@ -107,7 +115,7 @@
     /* Tombol tema & copyright */
     .theme-toggle .i-moon, [data-dark] .theme-toggle .i-sun { display: block; }
     .theme-toggle .i-sun, [data-dark] .theme-toggle .i-moon { display: none; }
-    .theme-fab { position: absolute; top: calc(10px + var(--safe-t)); right: 10px; z-index: 5; color: var(--muted); }
+    .theme-fab { position: absolute; top: calc(var(--gap-y) + var(--safe-t) - 5px); right: calc(var(--gutter) - 10px); z-index: 5; color: var(--muted); }
     .copy { margin: 0; padding: 4px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
     .copy b { font-weight: 600; color: var(--ink-2); }
 
@@ -167,17 +175,18 @@
     /* ---------- Login ---------- */
     .auth {
       min-height: 100vh; min-height: 100dvh;
-      display: grid; align-content: center; gap: 28px;
+      display: grid; align-content: center; gap: var(--gap-y);
       width: 100%; max-width: 980px; margin: 0 auto;
-      padding: calc(24px + var(--safe-t)) 20px calc(24px + var(--safe-b));
+      padding: calc(var(--gap-y) + var(--safe-t)) var(--gutter) calc(var(--gap-y) + var(--safe-b));
     }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
     .brand-mark { width: 34px; height: 34px; flex: none; }
     .auth-intro h1 {
-      margin: 22px 0 8px;
-      font-size: clamp(26px, 6.4vw, 40px); line-height: 1.12; letter-spacing: -.025em; font-weight: 700;
+      margin: clamp(10px, 2.6vh, 22px) 0 6px;
+      font-size: var(--fs-h1); line-height: 1.12; letter-spacing: -.025em; font-weight: 700;
+      text-wrap: balance;
     }
-    .auth-intro p { margin: 0; color: var(--muted); max-width: 40ch; }
+    .auth-intro p { margin: 0; color: var(--muted); max-width: 40ch; font-size: clamp(14px, 3.9vw, 15px); }
     .auth-facts { display: none; margin: 32px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
     .auth-facts li { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
     .auth-facts b { min-width: 22px; color: var(--accent); font-weight: 700; }
@@ -188,17 +197,17 @@
       border-radius: var(--r);
       box-shadow: var(--shadow);
     }
-    .auth-form { padding: 22px 20px; }
-    .auth-form h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.01em; }
-    .auth-form .sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .auth-form { padding: clamp(16px, 3vh, 24px) clamp(16px, 5vw, 24px); }
+    .auth-form h2 { margin: 0 0 2px; font-size: 18px; letter-spacing: -.01em; }
+    .auth-form .sub { margin: 0 0 clamp(12px, 2.6vh, 20px); color: var(--muted); font-size: 14px; }
 
-    .field { margin-bottom: 16px; }
+    .field { margin-bottom: clamp(12px, 2.2vh, 16px); }
     .label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; }
     .label small { font-weight: 500; color: var(--muted); }
     .label small.ok { color: var(--accent); }
     .control { position: relative; }
     .input {
-      width: 100%; height: 50px; padding: 0 14px;
+      width: 100%; height: var(--input-h); padding: 0 14px;
       font-size: 16px; letter-spacing: .02em;
       background: var(--surface-2);
       border: 1px solid var(--line-strong); border-radius: var(--r-sm);
@@ -208,14 +217,15 @@
     .input::placeholder { color: var(--muted); opacity: .7; letter-spacing: 0; }
     .input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
     .input.pad-r { padding-right: 52px; }
-    .control .btn-icon { position: absolute; right: 3px; top: 3px; color: var(--muted); }
+    .control .btn-icon { position: absolute; right: 2px; top: calc((var(--input-h) - 44px) / 2); color: var(--muted); }
+    .btn-lg { height: var(--btn-h); font-size: 15px; }
     .hint { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
     .field-error { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--danger); }
     .field-error .icon { width: 16px; height: 16px; margin-top: 2px; }
     .input[aria-invalid="true"] { border-color: var(--danger); }
     .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--danger-soft); }
 
-    .check { display: flex; align-items: center; gap: 10px; margin: 4px 0 20px; font-size: 14px; color: var(--ink-2); cursor: pointer; user-select: none; }
+    .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 clamp(8px, 1.8vh, 16px); font-size: 14px; color: var(--ink-2); cursor: pointer; user-select: none; }
     .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 
     .alert {
@@ -238,40 +248,42 @@
     .topbar.scrolled { border-bottom-color: var(--line); }
     .topbar-in {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      max-width: 1120px; margin: 0 auto; padding: 10px 16px;
+      max-width: 1120px; margin: 0 auto; padding: 6px calc(var(--gutter) - 6px) 6px var(--gutter);
     }
     .topbar-actions { display: flex; align-items: center; gap: 4px; }
 
     /* ---------- Dashboard ---------- */
     .layout {
-      display: grid; gap: 16px;
+      display: grid; gap: clamp(14px, 2.4vh, 20px);
       max-width: 1120px; margin: 0 auto;
-      padding: 8px 16px calc(32px + var(--safe-b));
+      padding: 4px var(--gutter) calc(28px + var(--safe-b));
     }
+    .layout > * { min-width: 0; }
     .who { padding: 6px 2px 4px; }
     .who .greet { margin: 0; color: var(--muted); font-size: 14px; }
-    .who h1 { margin: 2px 0 10px; font-size: clamp(24px, 6vw, 30px); line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .who h1 { margin: 2px 0 10px; font-size: var(--fs-name); text-wrap: balance; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
     .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .meta li {
       padding: 4px 10px; font-size: 12.5px; color: var(--ink-2);
       background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
     }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; overflow: hidden; }
-    .stat { padding: 14px 16px; }
+    .stats { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.5fr); margin: 14px 0 0; overflow: hidden; }
+    .stat { padding: clamp(10px, 1.8vh, 14px) clamp(12px, 3.8vw, 16px); }
     .stat + .stat { border-left: 1px solid var(--line); }
     .stat dt { font-size: 12px; color: var(--muted); }
-    .stat dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat dd { margin: 2px 0 0; font-size: clamp(15px, 4.4vw, 17px); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .latest { padding: 18px; display: grid; gap: 14px; }
-    .latest-top { display: flex; align-items: center; gap: 14px; }
+    .latest { padding: clamp(14px, 4.4vw, 18px); display: grid; gap: clamp(12px, 2vh, 14px); }
+    .latest-top { display: flex; align-items: center; gap: clamp(10px, 3.6vw, 14px); min-width: 0; }
+    .latest-top > div:last-child { min-width: 0; }
     .doc {
-      width: 46px; height: 56px; flex: none; position: relative;
+      width: clamp(40px, 12vw, 46px); height: clamp(48px, 14.5vw, 56px); flex: none; position: relative;
       background: var(--accent-soft); border-radius: 6px 14px 6px 6px;
       display: grid; place-items: center; color: var(--accent);
       font-size: 13px; font-weight: 800; letter-spacing: .02em;
     }
     .latest .kicker { margin: 0; font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
-    .latest h2 { margin: 2px 0 0; font-size: 22px; letter-spacing: -.02em; line-height: 1.2; }
+    .latest h2 { margin: 2px 0 0; font-size: var(--fs-title); letter-spacing: -.02em; line-height: 1.2; }
     .latest-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 2px 10px; }
@@ -279,7 +291,7 @@
     .list-head span { color: var(--muted); font-size: 13px; }
 
     .chips {
-      display: flex; gap: 6px; margin: 0 -16px 12px; padding: 2px 16px 4px;
+      display: flex; gap: 6px; margin: 0 calc(var(--gutter) * -1) 12px; padding: 2px var(--gutter) 4px;
       overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
     }
     .chips::-webkit-scrollbar { display: none; }
@@ -301,8 +313,8 @@
     .rows { margin: 0; padding: 0; list-style: none; overflow: hidden; }
     .rows li + li { border-top: 1px solid var(--line); }
     .row {
-      display: flex; align-items: center; gap: 14px; width: 100%;
-      padding: 13px 14px; text-align: left;
+      display: flex; align-items: center; gap: clamp(10px, 3.6vw, 14px); width: 100%;
+      min-height: 60px; padding: 10px clamp(12px, 3.8vw, 14px); text-align: left;
       background: none; border: 0;
       transition: background-color .15s;
     }
@@ -410,9 +422,37 @@
       .rows li:nth-last-child(-n+3):nth-child(3n+1),
       .rows li:nth-last-child(-n+3):nth-child(3n+1) ~ li { border-bottom: 0; }
     }
-    @media (max-width: 360px) {
-      .brand-name { display: none; }
-      .latest-actions { grid-template-columns: 1fr; }
+    /* HP layar kecil (≤ 419px, termasuk 4"): tombol header jadi ikon saja */
+    @media (max-width: 419px) {
+      .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .topbar-actions .btn { width: 44px; padding: 0; }
+      .topbar-actions { gap: 0; }
+      .meta li { font-size: 12px; padding: 3px 9px; }
+    }
+    @media (max-width: 340px) {
+      .latest-actions .btn { padding: 0 10px; }
+    }
+    /* Layar pendek (HP 4" / 16:9 lama): rapatkan login agar tombol Masuk terlihat tanpa scroll */
+    @media (max-height: 640px) and (max-width: 719px) {
+      .auth { align-content: start; }
+      .auth-intro p { display: none; }
+      .auth-form .sub { display: none; }
+      .hint { margin-top: 4px; font-size: 12px; }
+    }
+    /* HP landscape: dua kolom agar form tidak terpotong */
+    @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+      .auth { grid-template-columns: 1fr minmax(300px, 1.1fr); align-items: center; align-content: center; column-gap: 32px; }
+      .auth-intro p { display: block; }
+      .auth > .copy { grid-column: 1 / -1; }
+      .auth { padding-block: calc(8px + var(--safe-t)) calc(8px + var(--safe-b)); }
+      .auth-form { padding: 12px 16px; }
+      .auth-form h2, .auth-form .hint { display: none; }
+      .field { margin-bottom: 8px; }
+      .label { margin-bottom: 4px; }
+      .check { margin-bottom: 6px; }
+      .theme-fab { top: auto; bottom: calc(6px + var(--safe-b)); left: calc(var(--gutter) - 10px); right: auto; }
+      .viewer-head { padding-block: 2px; }
+      .viewer-foot { padding-block: 6px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -486,7 +526,7 @@
 
       <label class="check"><input type="checkbox" id="remember"> Tetap masuk di perangkat ini</label>
 
-      <button type="submit" id="btnLogin" class="btn btn-primary btn-block" style="height:50px">
+      <button type="submit" id="btnLogin" class="btn btn-primary btn-block btn-lg">
         <span class="spinner" hidden></span><span class="label-text">Masuk</span>
       </button>
 
@@ -509,10 +549,10 @@
             <svg aria-hidden="true" class="icon i-moon"><use href="#i-moon"/></svg><svg aria-hidden="true" class="icon i-sun"><use href="#i-sun"/></svg>
           </button>
           <button type="button" class="btn btn-quiet hide-standalone" data-install hidden>
-            <svg aria-hidden="true" class="icon"><use href="#i-install"/></svg><span>Pasang</span>
+            <svg aria-hidden="true" class="icon"><use href="#i-install"/></svg><span class="btn-label">Pasang</span>
           </button>
           <button type="button" class="btn btn-quiet" id="btnLogout">
-            <svg aria-hidden="true" class="icon"><use href="#i-logout"/></svg><span>Keluar</span>
+            <svg aria-hidden="true" class="icon"><use href="#i-logout"/></svg><span class="btn-label">Keluar</span>
           </button>
         </div>
       </div>

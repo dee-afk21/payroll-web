@@ -4,7 +4,7 @@
  * - Request ke Apps Script / Google Drive TIDAK pernah di-cache (data pribadi).
  * Naikkan VERSION setiap kali merilis perubahan.
  */
-const VERSION = "v2.1.0";
+const VERSION = "v2.2.0";
 const CACHE = "slipgaji-" + VERSION;
 const SHELL = [
   "./",
