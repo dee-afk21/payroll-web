@@ -1,981 +1,1132 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <base target="_top">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Slip Gaji</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Slip Gaji</title>
+  <meta name="description" content="Portal karyawan untuk melihat dan mengunduh arsip slip gaji.">
+  <meta name="theme-color" content="#f4f3ef" id="themeColor">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    /* Terapkan tema tersimpan sebelum render agar tidak berkedip */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("slipgaji:theme"); } catch (e) {}
+      var root = document.documentElement;
+      if (t === "light" || t === "dark") root.setAttribute("data-theme", t);
+      var dark = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (dark) root.setAttribute("data-dark", "");
+      document.querySelector("#themeColor").content = dark ? "#111312" : "#f4f3ef";
+    })();
+  </script>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Slip Gaji">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <style>
     :root {
-      --primary: #4f46e5;
-      --primary-dark: #4338ca;
-      --primary-soft: #eef2ff;
-      --accent: #0891b2;
-      --bg: #f3f5fa;
+      --bg: #f4f3ef;
       --surface: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e4e8f0;
-      --success: #059669;
-      --danger: #dc2626;
-      --radius: 18px;
-      --radius-sm: 12px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .06);
-      --shadow: 0 16px 40px -20px rgba(15, 23, 42, .25);
-      --ease: cubic-bezier(.2, .7, .2, 1);
-      --gradient: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      --surface-2: #f9f8f5;
+      --ink: #1b1d1c;
+      --ink-2: #3d413e;
+      --muted: #6c706b;
+      --line: #e3e1da;
+      --line-strong: #d3d0c7;
+      --accent: #1d6b52;
+      --accent-hover: #175a45;
+      --accent-ink: #ffffff;
+      --accent-soft: #e4efe9;
+      --danger: #b42318;
+      --danger-soft: #fdecea;
+      --warn-soft: #fff4d6;
+      --shadow: 0 1px 2px rgba(20, 22, 21, .05), 0 8px 24px -12px rgba(20, 22, 21, .14);
+      --shadow-lg: 0 24px 60px -20px rgba(20, 22, 21, .35);
+      --r: 14px;
+      --r-sm: 10px;
+      --ease: cubic-bezier(.22, .8, .24, 1);
+      --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
     }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-
-    body {
-      margin: 0;
-      min-width: 0;
-      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      font-size: 15px;
-      line-height: 1.5;
-      color: var(--text);
-      background: var(--bg);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    [hidden] { display: none !important; }
-    img, svg { max-width: 100%; }
-
-    /* ---------- Animasi ---------- */
-    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes shake {
-      10%, 90% { transform: translateX(-2px); }
-      20%, 80% { transform: translateX(4px); }
-      30%, 50%, 70% { transform: translateX(-6px); }
-      40%, 60% { transform: translateX(6px); }
-    }
-    .fade-up { animation: rise .5s var(--ease) backwards; }
-    .view-enter { animation: fade .35s ease backwards; }
-    .shake { animation: shake .5s var(--ease); }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-        scroll-behavior: auto !important;
+    /* Tema gelap: ikut sistem, kecuali pengguna memilih manual (data-theme di <html>) */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #111312;
+        --surface: #181b19;
+        --surface-2: #1e2220;
+        --ink: #eceae4;
+        --ink-2: #c9c8c1;
+        --muted: #8f948e;
+        --line: #2b302d;
+        --line-strong: #3a403c;
+        --accent: #6cc19c;
+        --accent-hover: #82cfac;
+        --accent-ink: #0d1f17;
+        --accent-soft: #1f3329;
+        --danger: #f2877c;
+        --danger-soft: #3a1f1c;
+        --warn-soft: #3a321b;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .5);
+        --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, .7);
       }
     }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111312;
+      --surface: #181b19;
+      --surface-2: #1e2220;
+      --ink: #eceae4;
+      --ink-2: #c9c8c1;
+      --muted: #8f948e;
+      --line: #2b302d;
+      --line-strong: #3a403c;
+      --accent: #6cc19c;
+      --accent-hover: #82cfac;
+      --accent-ink: #0d1f17;
+      --accent-soft: #1f3329;
+      --danger: #f2877c;
+      --danger-soft: #3a1f1c;
+      --warn-soft: #3a321b;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .5);
+      --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, .7);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    html.theme-anim body, html.theme-anim body *, html.theme-anim body *::before {
+      transition: background-color .25s ease, border-color .25s ease, color .25s ease !important;
+    }
 
-    /* ---------- Login ---------- */
-    .auth-wrap {
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      align-content: center;
-      gap: 24px;
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-    .auth-hero {
-      position: relative;
-      overflow: hidden;
-      color: #fff;
-      border-radius: var(--radius);
-      padding: 24px 22px;
-      background: var(--gradient);
-      box-shadow: var(--shadow);
-    }
-    .auth-hero::after {
-      content: "";
-      position: absolute;
-      width: 260px; height: 260px;
-      right: -110px; top: -120px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, .12);
-      pointer-events: none;
-    }
-    .brand-mark {
-      width: 48px; height: 48px;
-      display: grid; place-items: center;
-      border-radius: 14px;
-      font-size: 1.4rem;
-      background: rgba(255, 255, 255, .2);
-    }
-    .auth-hero h2 { margin: 14px 0 6px; font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; }
-    .auth-hero > p { margin: 0; opacity: .9; font-size: .92rem; }
-    .auth-points { display: none; list-style: none; padding: 0; margin: 22px 0 0; gap: 12px; }
-    .auth-points li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; opacity: .95; }
-    .auth-points i { font-size: 1.1rem; margin-top: 1px; }
+    /* Tombol tema & copyright */
+    .theme-toggle .i-moon, [data-dark] .theme-toggle .i-sun { display: block; }
+    .theme-toggle .i-sun, [data-dark] .theme-toggle .i-moon { display: none; }
+    .theme-fab { position: absolute; top: calc(10px + var(--safe-t)); right: 10px; z-index: 5; color: var(--muted); }
+    .copy { margin: 0; padding: 4px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+    .copy b { font-weight: 600; color: var(--ink-2); }
 
-    .auth-card {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: clamp(20px, 4vw, 32px);
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding-top: 80px; }
+    body {
+      margin: 0;
+      font: 15px/1.5 var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      overscroll-behavior-y: none;
     }
-    .auth-card h3 { margin: 0 0 4px; font-size: 1.2rem; font-weight: 700; }
-    .auth-card .lead { margin: 0 0 22px; color: var(--muted); font-size: .9rem; }
+    [hidden] { display: none !important; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .field { margin-bottom: 16px; }
-    .field-label {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 6px; font-size: .85rem; font-weight: 600;
-    }
-    .field-label small { font-weight: 600; color: var(--muted); }
-    .field-label small.ok { color: var(--success); }
-    .field-wrap { position: relative; }
-    .field-wrap > .bi {
-      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      color: var(--muted); pointer-events: none; font-size: 1rem;
-    }
-    .input {
-      width: 100%;
-      height: 50px;
-      padding: 0 16px 0 42px;
-      font: inherit;
-      font-size: 16px; /* 16px mencegah zoom otomatis di iOS */
-      color: var(--text);
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      outline: none;
-      transition: border-color .2s, box-shadow .2s, background .2s;
-    }
-    .input.has-toggle { padding-right: 52px; }
-    .input::placeholder { color: #94a3b8; }
-    .input:focus {
-      background: #fff;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 4px rgba(79, 70, 229, .15);
-    }
-    .field-toggle {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 40px; height: 40px;
-      display: grid; place-items: center;
-      border: 0; border-radius: 10px;
-      background: transparent; color: var(--muted);
-      transition: background .2s, color .2s;
-    }
-    .field-toggle:hover { background: var(--primary-soft); color: var(--primary); }
-    .hint { margin-top: 6px; font-size: .8rem; color: var(--muted); }
-
-    .alert-box {
-      display: flex; gap: 10px; align-items: flex-start;
-      margin-bottom: 16px; padding: 12px 14px;
-      font-size: .9rem; color: #991b1b;
-      background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm);
-    }
-    .alert-box i { margin-top: 2px; }
-
+    /* ---------- Tombol ---------- */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      min-height: 44px; padding: 0 18px;
-      font: inherit; font-weight: 600; font-size: .92rem;
-      border-radius: var(--radius-sm); border: 1px solid transparent;
-      text-decoration: none; white-space: nowrap; cursor: pointer;
-      transition: transform .15s, box-shadow .2s, background .2s, border-color .2s, color .2s;
+      min-height: 44px; padding: 0 16px;
+      font-weight: 600; font-size: 14.5px; text-decoration: none; white-space: nowrap;
+      border: 1px solid transparent; border-radius: var(--r-sm);
+      background: none;
+      transition: background-color .18s, border-color .18s, color .18s, transform .12s;
+      touch-action: manipulation;
     }
-    .btn:active:not(:disabled) { transform: translateY(1px); }
-    .btn:disabled { opacity: .7; cursor: not-allowed; }
-    .btn-primary-grad {
-      width: 100%; height: 52px;
-      color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      box-shadow: 0 10px 22px -10px rgba(79, 70, 229, .8);
-    }
-    .btn-primary-grad:hover:not(:disabled) { box-shadow: 0 14px 26px -12px rgba(79, 70, 229, .9); transform: translateY(-1px); }
-    .btn-solid { color: #fff; background: var(--primary); }
-    .btn-solid:hover { background: var(--primary-dark); }
-    .btn-ghost { color: var(--text); background: #fff; border-color: var(--border); }
-    .btn-ghost:hover { border-color: #cbd5e1; background: #f8fafc; }
-    .btn-danger-ghost { color: var(--danger); background: #fff; border-color: #fecaca; }
-    .btn-danger-ghost:hover { background: #fef2f2; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-outline { border-color: var(--line-strong); background: var(--surface); }
+    .btn-outline:hover { background: var(--surface-2); }
+    .btn-quiet { color: var(--muted); padding: 0 10px; }
+    .btn-quiet:hover { color: var(--ink); background: var(--surface-2); }
+    .btn-icon { width: 44px; min-height: 44px; padding: 0; border-radius: 10px; }
+    .btn-block { width: 100%; }
 
     .spinner {
-      width: 18px; height: 18px;
-      border: 2px solid rgba(255, 255, 255, .45);
-      border-top-color: #fff;
-      border-radius: 50%;
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid currentColor; border-right-color: transparent;
       animation: spin .7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .auth-note {
-      margin: 16px 0 0; text-align: center;
-      font-size: .8rem; color: var(--muted);
+    /* ---------- Transisi tampilan ---------- */
+    .view { animation: enter .38s var(--ease) both; }
+    @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+    .shake { animation: shake .36s ease; }
+
+    /* ---------- Login ---------- */
+    .auth {
+      min-height: 100vh; min-height: 100dvh;
+      display: grid; align-content: center; gap: 28px;
+      width: 100%; max-width: 980px; margin: 0 auto;
+      padding: calc(24px + var(--safe-t)) 20px calc(24px + var(--safe-b));
     }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
+    .brand-mark { width: 34px; height: 34px; flex: none; }
+    .auth-intro h1 {
+      margin: 22px 0 8px;
+      font-size: clamp(26px, 6.4vw, 40px); line-height: 1.12; letter-spacing: -.025em; font-weight: 700;
+    }
+    .auth-intro p { margin: 0; color: var(--muted); max-width: 40ch; }
+    .auth-facts { display: none; margin: 32px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .auth-facts li { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
+    .auth-facts b { min-width: 22px; color: var(--accent); font-weight: 700; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+    }
+    .auth-form { padding: 22px 20px; }
+    .auth-form h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.01em; }
+    .auth-form .sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+
+    .field { margin-bottom: 16px; }
+    .label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; }
+    .label small { font-weight: 500; color: var(--muted); }
+    .label small.ok { color: var(--accent); }
+    .control { position: relative; }
+    .input {
+      width: 100%; height: 50px; padding: 0 14px;
+      font-size: 16px; letter-spacing: .02em;
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+      outline: none;
+      transition: border-color .18s, box-shadow .18s, background-color .18s;
+    }
+    .input::placeholder { color: var(--muted); opacity: .7; letter-spacing: 0; }
+    .input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .input.pad-r { padding-right: 52px; }
+    .control .btn-icon { position: absolute; right: 3px; top: 3px; color: var(--muted); }
+    .hint { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+    .field-error { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--danger); }
+    .field-error .icon { width: 16px; height: 16px; margin-top: 2px; }
+    .input[aria-invalid="true"] { border-color: var(--danger); }
+    .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--danger-soft); }
+
+    .check { display: flex; align-items: center; gap: 10px; margin: 4px 0 20px; font-size: 14px; color: var(--ink-2); cursor: pointer; user-select: none; }
+    .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+    .alert {
+      display: flex; gap: 10px; align-items: flex-start;
+      margin-bottom: 16px; padding: 11px 13px;
+      font-size: 14px; color: var(--danger);
+      background: var(--danger-soft); border-radius: var(--r-sm);
+    }
+    .alert .icon { width: 18px; height: 18px; margin-top: 1px; }
+    .auth-foot { display: flex; justify-content: center; margin-top: 14px; }
+
+    /* ---------- Topbar ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      padding-top: var(--safe-t);
+      background: var(--bg); /* solid: blur saat scroll berat di HP kelas bawah */
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s;
+    }
+    .topbar.scrolled { border-bottom-color: var(--line); }
+    .topbar-in {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      max-width: 1120px; margin: 0 auto; padding: 10px 16px;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 4px; }
 
     /* ---------- Dashboard ---------- */
-    .app-header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(255, 255, 255, .85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
+    .layout {
+      display: grid; gap: 16px;
+      max-width: 1120px; margin: 0 auto;
+      padding: 8px 16px calc(32px + var(--safe-b));
     }
-    .app-header-inner {
-      max-width: 1180px; margin: 0 auto;
-      padding: 10px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    .who { padding: 6px 2px 4px; }
+    .who .greet { margin: 0; color: var(--muted); font-size: 14px; }
+    .who h1 { margin: 2px 0 10px; font-size: clamp(24px, 6vw, 30px); line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .meta li {
+      padding: 4px 10px; font-size: 12.5px; color: var(--ink-2);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; }
-    .brand-icon {
-      flex: 0 0 auto;
-      width: 36px; height: 36px;
-      display: grid; place-items: center;
-      color: #fff; font-size: 1.05rem;
-      border-radius: 10px; background: var(--gradient);
-    }
-    .brand-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .header-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .user { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .avatar {
-      flex: 0 0 auto;
-      width: 36px; height: 36px; border-radius: 50%;
-      display: grid; place-items: center;
-      font-size: .8rem; font-weight: 700; color: var(--primary); background: var(--primary-soft);
-    }
-    .user-name {
-      font-size: .9rem; font-weight: 600;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;
-    }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; overflow: hidden; }
+    .stat { padding: 14px 16px; }
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat dt { font-size: 12px; color: var(--muted); }
+    .stat dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .dash {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
-      width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 16px;
+    .latest { padding: 18px; display: grid; gap: 14px; }
+    .latest-top { display: flex; align-items: center; gap: 14px; }
+    .doc {
+      width: 46px; height: 56px; flex: none; position: relative;
+      background: var(--accent-soft); border-radius: 6px 14px 6px 6px;
+      display: grid; place-items: center; color: var(--accent);
+      font-size: 13px; font-weight: 800; letter-spacing: .02em;
     }
-    .dash-side, .dash-main { display: grid; gap: 16px; min-width: 0; align-content: start; }
+    .latest .kicker { margin: 0; font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+    .latest h2 { margin: 2px 0 0; font-size: 22px; letter-spacing: -.02em; line-height: 1.2; }
+    .latest-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .card {
-      min-width: 0;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-      padding: 18px;
-    }
+    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 2px 10px; }
+    .list-head h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+    .list-head span { color: var(--muted); font-size: 13px; }
 
-    .hero {
-      position: relative; overflow: hidden;
-      color: #fff; border: 0;
-      background: var(--gradient);
-      box-shadow: var(--shadow);
-      padding: 20px;
+    .chips {
+      display: flex; gap: 6px; margin: 0 -16px 12px; padding: 2px 16px 4px;
+      overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
     }
-    .hero::after {
-      content: ""; position: absolute;
-      width: 220px; height: 220px; right: -90px; top: -110px;
-      border-radius: 50%; background: rgba(255, 255, 255, .12); pointer-events: none;
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: none; scroll-snap-align: start;
+      min-height: 44px; padding: 0 16px;
+      font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+      transition: background-color .18s, color .18s, border-color .18s;
     }
-    .hero > * { position: relative; }
-    .hero-greet { margin: 0; font-size: .88rem; opacity: .9; }
-    .hero h2 {
-      margin: 2px 0 6px;
-      font-size: clamp(1.35rem, 4.5vw, 1.8rem);
-      font-weight: 800; letter-spacing: -.01em;
-      overflow-wrap: anywhere;
-    }
-    .hero-sub {
-      margin: 0; font-size: .85rem; opacity: .9;
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    }
+    .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 18px;
+    .group { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+    .group + .group { margin-top: 18px; }
+    .group-title {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin: 0 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em;
     }
-    .stat {
-      min-width: 0;
-      padding: 12px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, .16);
-      backdrop-filter: blur(4px);
+    .rows { margin: 0; padding: 0; list-style: none; overflow: hidden; }
+    .rows li + li { border-top: 1px solid var(--line); }
+    .row {
+      display: flex; align-items: center; gap: 14px; width: 100%;
+      padding: 13px 14px; text-align: left;
+      background: none; border: 0;
+      transition: background-color .15s;
     }
-    .stat-label {
-      display: block;
-      font-size: .7rem; font-weight: 600;
-      letter-spacing: .04em; text-transform: uppercase;
-      opacity: .85;
+    .row:hover { background: var(--surface-2); }
+    .row:active { background: var(--accent-soft); }
+    .num {
+      width: 38px; height: 38px; flex: none; display: grid; place-items: center;
+      font-size: 13px; font-weight: 700; color: var(--ink-2);
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
     }
-    .stat-value {
-      display: block;
-      margin-top: 4px;
-      font-size: clamp(1rem, 4vw, 1.3rem);
-      font-weight: 800; line-height: 1.2;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    .stat-sub { display: block; font-size: .8rem; opacity: .9; }
+    .row-text { flex: 1; min-width: 0; }
+    .row-title { display: block; font-weight: 600; }
+    .row-sub { display: block; font-size: 12.5px; color: var(--muted); }
+    .row .chev { color: var(--muted); width: 18px; height: 18px; }
+    .tag { padding: 2px 8px; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; }
+    .rows li { animation: enter .35s var(--ease) both; }
 
-    .section-title {
-      display: flex; align-items: center; gap: 8px;
-      margin: 0 0 14px; font-size: .95rem; font-weight: 700;
-    }
-    .section-title i { color: var(--primary); }
-
-    .profile-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
-    .profile-list dt {
-      font-size: .72rem; font-weight: 600; letter-spacing: .05em;
-      text-transform: uppercase; color: var(--muted);
-    }
-    .profile-list dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-
-    .archive-head {
-      display: flex; flex-wrap: wrap; align-items: flex-end;
-      justify-content: space-between; gap: 12px;
-      margin-bottom: 14px;
-    }
-    .archive-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
-    .archive-head small { color: var(--muted); font-size: .82rem; }
-
-    .search { position: relative; flex: 1 1 100%; min-width: 0; }
-    .search > .bi-search {
-      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      color: var(--muted); pointer-events: none;
-    }
-    .search .input { height: 46px; padding-right: 44px; background: #f8fafc; }
-    .btn-clear {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 34px; height: 34px;
-      display: grid; place-items: center;
-      border: 0; border-radius: 8px;
-      background: transparent; color: var(--muted);
-    }
-    .btn-clear:hover { background: var(--primary-soft); color: var(--primary); }
-
-    .toolbar { display: grid; gap: 10px; margin-bottom: 16px; }
-    .select-wrap { position: relative; min-width: 0; }
-    .select-wrap > .bi-calendar3 {
-      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      color: var(--muted); pointer-events: none;
-    }
-    .select-wrap > .bi-chevron-down {
-      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-      color: var(--muted); font-size: .8rem; pointer-events: none;
-    }
-    .select {
-      appearance: none; -webkit-appearance: none;
-      width: 100%; height: 46px;
-      padding: 0 40px 0 42px;
-      font: inherit; font-size: 16px; font-weight: 600; color: var(--text);
-      background: #f8fafc;
-      border: 1px solid var(--border); border-radius: var(--radius-sm);
-      outline: none; cursor: pointer;
-      transition: border-color .2s, box-shadow .2s, background .2s;
-    }
-    .select:focus {
-      background: #fff;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 4px rgba(79, 70, 229, .15);
-    }
-
-    .slip-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-    }
-    .slip-card {
-      position: relative;
-      display: grid;
-      grid-template-columns: 44px minmax(0, 1fr);
-      column-gap: 12px;
-      row-gap: 2px;
-      align-items: center;
-      padding: 14px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      transition: transform .2s var(--ease), box-shadow .2s, border-color .2s;
-    }
-    .slip-card:hover {
-      transform: translateY(-2px);
-      border-color: #c7d2fe;
-      box-shadow: 0 14px 26px -18px rgba(79, 70, 229, .55);
-    }
-    .slip-icon {
-      grid-column: 1; grid-row: 1 / 3;
-      width: 44px; height: 44px;
-      display: grid; place-items: center;
-      font-size: 1.3rem; color: var(--danger);
-      background: #fef2f2; border-radius: 12px;
-    }
-    .slip-title { grid-column: 2; grid-row: 1; margin: 0; font-size: 1rem; font-weight: 700; }
-    .slip-year { grid-column: 2; grid-row: 2; font-size: .85rem; color: var(--muted); }
-    .badge-new {
-      position: absolute; top: 12px; right: 12px;
-      padding: 3px 9px;
-      font-size: .7rem; font-weight: 700;
-      color: #047857; background: #d1fae5; border-radius: 999px;
-    }
-    .slip-actions {
-      grid-column: 1 / -1; grid-row: 3;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      margin-top: 12px;
-    }
-    .slip-actions .btn { min-height: 42px; font-size: .88rem; }
-
-    .empty {
-      padding: 36px 16px;
-      text-align: center; color: var(--muted); font-size: .9rem;
-    }
-    .empty i { display: block; margin-bottom: 8px; font-size: 2.2rem; opacity: .55; }
+    .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+    .empty .icon { width: 32px; height: 32px; margin-bottom: 8px; opacity: .6; }
     .empty p { margin: 0; }
-    #noMatchMessage { color: #b91c1c; }
 
-    .toast-msg {
-      position: fixed; left: 50%; bottom: 24px; z-index: 50;
-      max-width: calc(100% - 32px);
-      padding: 12px 18px;
-      font-size: .9rem; color: #fff;
-      background: #0f172a; border-radius: 12px;
-      box-shadow: var(--shadow);
-      opacity: 0; pointer-events: none;
-      transform: translate(-50%, 140px);
-      transition: transform .35s var(--ease), opacity .35s;
+
+    .notice {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; font-size: 13.5px;
+      background: var(--warn-soft); border-radius: var(--r-sm); color: var(--ink-2);
     }
-    .toast-msg.show { opacity: 1; transform: translate(-50%, 0); }
+    .notice .icon { width: 18px; height: 18px; }
+
+    /* ---------- Viewer (dialog) ---------- */
+    dialog {
+      padding: 0; border: 0; color: var(--ink); background: var(--surface);
+      max-width: none; max-height: none;
+    }
+    dialog::backdrop { background: rgba(10, 12, 11, .5); }
+    .viewer {
+      width: 100%; height: 100%; margin: 0;
+      flex-direction: column;
+      padding-top: var(--safe-t);
+    }
+    .viewer[open] { display: flex; animation: sheet .32s var(--ease); }
+    .viewer[open]::backdrop { animation: fadein .25s ease; }
+    @keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
+    @keyframes fadein { from { opacity: 0; } }
+    .viewer-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+    .viewer-head h3 { flex: 1; margin: 0; font-size: 16px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .viewer-body { position: relative; flex: 1; background: var(--surface-2); }
+    .viewer-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; opacity: 0; transition: opacity .25s; }
+    .viewer-body iframe.ready { opacity: 1; }
+    .viewer-loading { position: absolute; inset: 0; display: grid; place-items: center; gap: 10px; align-content: center; color: var(--muted); font-size: 14px; }
+    .viewer-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px calc(10px + var(--safe-b)); border-top: 1px solid var(--line); }
+
+    .sheet { width: min(420px, calc(100% - 32px)); border-radius: var(--r); padding: 22px; box-shadow: var(--shadow-lg); }
+    .sheet[open] { animation: sheet .3s var(--ease); }
+    .sheet h3 { margin: 0 0 8px; font-size: 17px; }
+    .sheet ol { margin: 0 0 18px; padding-left: 20px; color: var(--ink-2); }
+    .sheet li + li { margin-top: 6px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(20px + var(--safe-b)); z-index: 30;
+      max-width: calc(100% - 32px); padding: 11px 16px;
+      font-size: 14px; color: var(--bg); background: var(--ink);
+      border-radius: 12px; box-shadow: var(--shadow-lg);
+      opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
+      transition: opacity .25s, transform .3s var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
     /* ---------- Tablet & desktop ---------- */
-    @media (min-width: 640px) {
-      .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-      .toolbar { grid-template-columns: minmax(0, 1fr) 200px; }
-      .profile-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .search { flex: 0 1 300px; }
-      .slip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .slip-card { grid-template-columns: 1fr; padding: 16px; row-gap: 0; }
-      .slip-icon { grid-column: 1; grid-row: 1; width: 44px; height: 44px; margin-bottom: 12px; }
-      .slip-title, .slip-year { grid-column: 1; }
-      .slip-title { grid-row: 2; }
-      .slip-year { grid-row: 3; }
-      .slip-actions { grid-row: 4; }
+    @media (min-width: 720px) {
+      .auth { padding-inline: 32px; }
+      .auth-form { padding: 32px; }
+      .latest { grid-template-columns: 1fr auto; align-items: center; padding: 20px 22px; }
+      .latest-actions { grid-template-columns: auto auto; }
+      .chips { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+      .rows { display: grid; grid-template-columns: 1fr 1fr; }
+      .rows li + li { border-top: 0; }
+      .rows li { border-bottom: 1px solid var(--line); }
+      .rows li:nth-child(odd) { border-right: 1px solid var(--line); }
+      .rows li:nth-last-child(1), .rows li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+      .viewer { width: min(920px, calc(100% - 48px)); height: min(92vh, 1100px); margin: auto; border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow-lg); padding-top: 0; }
+      .viewer-foot { display: flex; justify-content: flex-end; padding-bottom: 10px; }
     }
-
-    @media (min-width: 992px) {
-      body { font-size: 15px; }
-      .auth-wrap {
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-        gap: 40px;
-        padding: 40px 24px;
+    @media (min-width: 960px) and (hover: hover) {
+      .topbar {
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        -webkit-backdrop-filter: saturate(1.4) blur(10px);
+        backdrop-filter: saturate(1.4) blur(10px);
       }
-      .auth-hero { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; min-height: 460px; }
-      .auth-hero h2 { font-size: 2rem; line-height: 1.25; margin: 22px 0 10px; }
-      .auth-hero > p { font-size: 1rem; max-width: 440px; }
-      .auth-points { display: grid; }
-      .auth-card { padding: 40px; align-self: center; }
-
-      .dash {
-        grid-template-columns: 340px minmax(0, 1fr);
-        align-items: start;
-        gap: 24px;
-        padding: 28px 24px 48px;
-      }
-      .dash-side { position: sticky; top: 84px; }
-      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .stat-value { font-size: 1.3rem; }
-      .toolbar { grid-template-columns: minmax(0, 1fr); }
-      .profile-list { grid-template-columns: minmax(0, 1fr); }
-      .slip-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
-      .slip-card { padding: 18px; }
-      .slip-card:hover .slip-actions .btn-primary-soft { background: var(--primary); color: #fff; }
-      .card { padding: 24px; }
     }
-
-    @media (min-width: 1200px) {
-      .slip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (min-width: 960px) {
+      .auth { grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; }
+      .auth-facts { display: block; }
+      .layout { grid-template-columns: 300px minmax(0, 1fr); gap: 32px; padding-top: 20px; align-items: start; }
+      .side { position: sticky; top: 76px; }
+      .who h1 { font-size: 28px; }
+      .stats { grid-template-columns: 1fr; }
+      .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
     }
-
-    /* ---------- Layar sangat kecil ---------- */
-    @media (max-width: 380px) {
-      body { font-size: 14px; }
-      .brand-text { display: none; }
-      .user-name { display: none; }
-      .stats { gap: 6px; }
-      .stat { padding: 10px 6px; }
-      .stat-label { font-size: .66rem; }
-      .btn-danger-ghost { padding: 0 12px; }
+    @media (min-width: 1100px) {
+      .rows { grid-template-columns: repeat(3, 1fr); }
+      .rows li:nth-child(odd) { border-right: 0; }
+      .rows li:not(:nth-child(3n)) { border-right: 1px solid var(--line); }
+      .rows li:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); }
+      .rows li:nth-last-child(-n+3):nth-child(3n+1),
+      .rows li:nth-last-child(-n+3):nth-child(3n+1) ~ li { border-bottom: 0; }
+    }
+    @media (max-width: 360px) {
+      .brand-name { display: none; }
+      .latest-actions { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+    @media (display-mode: standalone) {
+      .hide-standalone { display: none !important; }
     }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="var(--accent)"/><path d="M11 8.5h8.5l4.5 4.5v12.5h-13z" fill="var(--accent-ink)" opacity=".95"/><path d="M19.5 8.5V13H24" fill="none" stroke="var(--accent)" stroke-width="1.4"/><path d="M13.5 17h7M13.5 20h7M13.5 23h4" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7m0 0-3-3m3 3 3-3M10.5 18.5h3"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M19 13a10 10 0 0 0-2-1.5M2 9.5a15 15 0 0 1 4.2-2.7M22 9.5A15 15 0 0 0 11 5.1M12 20h.01"/></symbol>
+  </svg>
 
-  <!-- ============ LOGIN ============ -->
-  <section id="loginView" class="auth-wrap">
-    <div class="auth-hero fade-up">
-      <div class="brand-mark"><i class="bi bi-wallet2"></i></div>
-      <h2>Portal Slip Gaji</h2>
-      <p>Masuk dengan NIK KTP dan tanggal lahir untuk melihat serta mengunduh arsip slip gaji Anda.</p>
-      <ul class="auth-points">
-        <li><i class="bi bi-shield-check"></i><span>Data hanya bisa diakses oleh pemilik NIK.</span></li>
-        <li><i class="bi bi-phone"></i><span>Nyaman dibuka dari HP maupun komputer.</span></li>
-        <li><i class="bi bi-cloud-arrow-down"></i><span>Lihat dan unduh slip kapan pun dibutuhkan.</span></li>
+  <!-- ================= LOGIN ================= -->
+  <main id="loginView" class="auth view" hidden style="position:relative">
+    <button type="button" class="btn btn-icon btn-quiet theme-toggle theme-fab" data-theme-toggle aria-label="Ganti ke tema gelap">
+      <svg aria-hidden="true" class="icon i-moon"><use href="#i-moon"/></svg><svg aria-hidden="true" class="icon i-sun"><use href="#i-sun"/></svg>
+    </button>
+    <div class="auth-intro">
+      <span class="brand"><svg aria-hidden="true" class="brand-mark"><use href="#i-logo"/></svg>Slip Gaji</span>
+      <h1>Slip gaji Anda, rapi dalam satu tempat.</h1>
+      <p>Masuk dengan NIK KTP dan tanggal lahir untuk membuka arsip slip gaji bulanan.</p>
+      <ul class="auth-facts">
+        <li><b>01</b><span>Hanya pemilik NIK yang bisa membuka slipnya sendiri.</span></li>
+        <li><b>02</b><span>Lihat langsung di layar atau simpan sebagai PDF.</span></li>
+        <li><b>03</b><span>Pasang di HP agar bisa dibuka seperti aplikasi.</span></li>
       </ul>
     </div>
 
-    <div class="auth-card fade-up" style="animation-delay: .08s">
-      <h3>Selamat datang</h3>
-      <p class="lead">Silakan masuk menggunakan data karyawan Anda.</p>
+    <form id="formLogin" class="panel auth-form" novalidate>
+      <h2>Masuk</h2>
+      <p class="sub">Gunakan data yang terdaftar di HRD.</p>
 
-      <div id="alertMessage" class="alert-box" role="alert" hidden>
-        <i class="bi bi-exclamation-circle-fill"></i>
-        <span id="alertText"></span>
+      <div id="alert" class="alert" role="alert" hidden>
+        <svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg><span id="alertText"></span>
       </div>
 
-      <form id="formLogin" novalidate>
-        <div class="field">
-          <div class="field-label">
-            <label for="nikKtp">NIK KTP</label>
-            <small id="nikCounter">0/16</small>
-          </div>
-          <div class="field-wrap">
-            <i class="bi bi-person-vcard"></i>
-            <input type="text" inputmode="numeric" autocomplete="username"
-                   class="input" id="nikKtp" placeholder="Masukkan 16 digit NIK KTP">
-          </div>
-        </div>
+      <div class="field">
+        <label class="label" for="nik">NIK KTP <small id="nikCount">0/16</small></label>
+        <input id="nik" class="input" type="text" inputmode="numeric" autocomplete="username"
+               placeholder="16 digit sesuai KTP" spellcheck="false" aria-describedby="nikErr">
+        <div class="field-error" id="nikErr" hidden><svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg><span></span></div>
+      </div>
 
-        <div class="field">
-          <div class="field-label">
-            <label for="password">Password (tanggal lahir)</label>
-          </div>
-          <div class="field-wrap">
-            <i class="bi bi-lock"></i>
-            <input type="password" autocomplete="current-password"
-                   class="input has-toggle" id="password" placeholder="Contoh: 08071980">
-            <button class="field-toggle" type="button" id="togglePassword"
-                    aria-label="Tampilkan password" aria-pressed="false">
-              <i class="bi bi-eye" id="togglePasswordIcon"></i>
-            </button>
-          </div>
-          <div class="hint">Format DDMMYYYY sesuai data perusahaan.</div>
+      <div class="field">
+        <label class="label" for="pass">Tanggal lahir</label>
+        <div class="control">
+          <input id="pass" class="input pad-r" type="password" inputmode="numeric" autocomplete="current-password"
+                 placeholder="DDMMYYYY" aria-describedby="passErr passHint">
+          <button type="button" id="togglePass" class="btn btn-icon" aria-label="Tampilkan tanggal lahir" aria-pressed="false">
+            <svg aria-hidden="true" class="icon"><use href="#i-eye"/></svg>
+          </button>
         </div>
+        <div class="field-error" id="passErr" hidden><svg aria-hidden="true" class="icon"><use href="#i-alert"/></svg><span></span></div>
+        <div class="hint" id="passHint">Contoh: lahir 8 Juli 1980 ditulis 08071980.</div>
+      </div>
 
-        <button type="submit" class="btn btn-primary-grad" id="btnLogin">
-          <span class="spinner" id="loadingSpinner" aria-hidden="true" hidden></span>
-          <span id="btnText">Masuk ke Portal</span>
+      <label class="check"><input type="checkbox" id="remember"> Tetap masuk di perangkat ini</label>
+
+      <button type="submit" id="btnLogin" class="btn btn-primary btn-block" style="height:50px">
+        <span class="spinner" hidden></span><span class="label-text">Masuk</span>
+      </button>
+
+      <div class="auth-foot hide-standalone">
+        <button type="button" class="btn btn-quiet" data-install hidden>
+          <svg aria-hidden="true" class="icon"><use href="#i-install"/></svg>Pasang aplikasi di perangkat
         </button>
-      </form>
+      </div>
+    </form>
+    <p class="copy">© <span data-year>2026</span> <b>dee-afk21</b>. Hak cipta dilindungi.</p>
+  </main>
 
-      <p class="auth-note"><i class="bi bi-shield-lock"></i> Koneksi diverifikasi dengan data kepegawaian.</p>
-    </div>
-  </section>
-
-  <!-- ============ DASHBOARD ============ -->
-  <section id="dashView" class="view-enter" hidden>
-    <header class="app-header">
-      <div class="app-header-inner">
-        <div class="brand">
-          <span class="brand-icon"><i class="bi bi-wallet2"></i></span>
-          <span class="brand-text">Portal Slip Gaji</span>
-        </div>
-        <div class="header-right">
-          <div class="user">
-            <div class="avatar" id="avatar">--</div>
-            <span class="user-name" id="headerNama">-</span>
-          </div>
-          <button class="btn btn-danger-ghost" id="btnLogout" type="button" style="min-height: 38px; padding: 0 14px; font-size: .85rem;">
-            <i class="bi bi-box-arrow-right"></i><span>Keluar</span>
+  <!-- ================= DASHBOARD ================= -->
+  <div id="appView" class="view" hidden>
+    <header class="topbar" id="topbar">
+      <div class="topbar-in">
+        <span class="brand"><svg aria-hidden="true" class="brand-mark"><use href="#i-logo"/></svg><span class="brand-name">Slip Gaji</span></span>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-icon btn-quiet theme-toggle" data-theme-toggle aria-label="Ganti ke tema gelap">
+            <svg aria-hidden="true" class="icon i-moon"><use href="#i-moon"/></svg><svg aria-hidden="true" class="icon i-sun"><use href="#i-sun"/></svg>
+          </button>
+          <button type="button" class="btn btn-quiet hide-standalone" data-install hidden>
+            <svg aria-hidden="true" class="icon"><use href="#i-install"/></svg><span>Pasang</span>
+          </button>
+          <button type="button" class="btn btn-quiet" id="btnLogout">
+            <svg aria-hidden="true" class="icon"><use href="#i-logout"/></svg><span>Keluar</span>
           </button>
         </div>
       </div>
     </header>
 
-    <main class="dash">
-      <!-- Kolom kiri: sapaan, ringkasan, profil -->
-      <aside class="dash-side">
-        <div class="card hero fade-up">
-          <p class="hero-greet" id="greeting">Selamat datang,</p>
-          <h2 id="heroNama">-</h2>
-          <p class="hero-sub"><i class="bi bi-person-badge"></i> NIK <span id="heroNik">-</span></p>
-
-          <div class="stats">
-            <div class="stat"><span class="stat-label">Total arsip</span><span class="stat-value" id="statTotal">0</span></div>
-            <div class="stat"><span class="stat-label">Slip terbaru</span><span class="stat-value" id="statTerbaru">-</span><span class="stat-sub" id="statTerbaruTahun"></span></div>
-            <div class="stat"><span class="stat-label">Slip terlama</span><span class="stat-value" id="statTerlama">-</span><span class="stat-sub" id="statTerlamaTahun"></span></div>
-            <div class="stat"><span class="stat-label">Tahun tersedia</span><span class="stat-value" id="statTahun">0</span></div>
-          </div>
+    <main class="layout">
+      <aside class="side">
+        <div class="who">
+          <p class="greet" id="greet">Selamat datang</p>
+          <h1 id="nama">&nbsp;</h1>
+          <ul class="meta" id="meta"></ul>
         </div>
-
-        <div class="card fade-up" style="animation-delay: .08s">
-          <h3 class="section-title"><i class="bi bi-person-lines-fill"></i> Profil Karyawan</h3>
-          <dl class="profile-list">
-            <div><dt>Nama lengkap</dt><dd id="profNama">-</dd></div>
-            <div><dt>NIK karyawan</dt><dd id="profNik">-</dd></div>
-            <div><dt>Departemen</dt><dd id="profDept">-</dd></div>
-            <div><dt>Jabatan</dt><dd id="profJabatan">-</dd></div>
-          </dl>
-        </div>
+        <dl class="panel stats">
+          <div class="stat"><dt>Jumlah slip</dt><dd id="statTotal">–</dd></div>
+          <div class="stat"><dt>Periode tersedia</dt><dd id="statRange">–</dd></div>
+        </dl>
       </aside>
 
-      <!-- Kolom kanan: arsip slip -->
-      <section class="dash-main">
-        <div class="card fade-up" style="animation-delay: .16s">
-          <div class="archive-head">
-            <h3>Arsip Slip Gaji</h3>
-            <small id="jumlahHasil">0 arsip</small>
-          </div>
+      <section aria-labelledby="arsipTitle">
+        <div id="offline" class="notice" hidden style="margin-bottom:12px">
+          <svg aria-hidden="true" class="icon"><use href="#i-offline"/></svg>
+          <span>Anda sedang offline. Data yang tampil adalah salinan terakhir.</span>
+        </div>
 
-          <div class="toolbar">
-            <div class="search">
-              <i class="bi bi-search"></i>
-              <input type="search" class="input" id="searchSlip" placeholder="Cari bulan atau tahun..." autocomplete="off">
-              <button type="button" class="btn-clear" id="btnClearSearch" aria-label="Hapus pencarian" hidden>
-                <i class="bi bi-x-lg"></i>
-              </button>
-            </div>
-            <div class="select-wrap">
-              <i class="bi bi-calendar3"></i>
-              <select class="select" id="filterTahun" aria-label="Filter tahun"></select>
-              <i class="bi bi-chevron-down"></i>
+        <div id="latest" class="panel latest" hidden style="margin-bottom:18px">
+          <div class="latest-top">
+            <div class="doc" id="latestNum">--</div>
+            <div>
+              <p class="kicker">Slip terbaru</p>
+              <h2 id="latestTitle">–</h2>
             </div>
           </div>
-
-          <div class="slip-grid" id="slipGrid"></div>
-
-          <div id="noDataMessage" class="empty" hidden>
-            <i class="bi bi-inbox"></i>
-            <p>Tidak ada file arsip slip gaji yang ditemukan untuk NIK Anda.</p>
+          <div class="latest-actions">
+            <button type="button" class="btn btn-primary" id="latestView"><svg aria-hidden="true" class="icon"><use href="#i-eye"/></svg>Lihat</button>
+            <a class="btn btn-outline" id="latestDl" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" class="icon"><use href="#i-download"/></svg>Unduh</a>
           </div>
-          <div id="noMatchMessage" class="empty" hidden>
-            <i class="bi bi-search"></i>
-            <p>Data yang Anda cari tidak ditemukan.</p>
-          </div>
+        </div>
+
+        <div class="list-head">
+          <h2 id="arsipTitle">Arsip</h2>
+          <span id="count"></span>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Filter tahun"></div>
+
+        <div id="list"></div>
+        <div id="empty" class="panel empty" hidden>
+          <svg aria-hidden="true" class="icon"><use href="#i-inbox"/></svg>
+          <p>Belum ada slip gaji untuk akun Anda.</p>
         </div>
       </section>
     </main>
-  </section>
+    <footer class="copy" style="padding: 0 16px calc(24px + var(--safe-b))">© <span data-year>2026</span> <b>dee-afk21</b>. Hak cipta dilindungi.</footer>
+  </div>
 
-  <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+  <!-- ================= VIEWER ================= -->
+  <dialog id="viewer" class="viewer" aria-labelledby="viewerTitle">
+    <div class="viewer-head">
+      <h3 id="viewerTitle">Slip gaji</h3>
+      <button type="button" class="btn btn-icon btn-quiet" data-close aria-label="Tutup"><svg aria-hidden="true" class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="viewer-body">
+      <div class="viewer-loading" id="viewerLoading"><span class="spinner"></span><span>Memuat dokumen…</span></div>
+      <iframe id="viewerFrame" title="Pratinjau slip gaji" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+    </div>
+    <div class="viewer-foot">
+      <a class="btn btn-outline" id="viewerOpen" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" class="icon"><use href="#i-external"/></svg>Buka di Drive</a>
+      <a class="btn btn-primary" id="viewerDl" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" class="icon"><use href="#i-download"/></svg>Unduh PDF</a>
+    </div>
+  </dialog>
+
+  <dialog id="iosHint" class="sheet" aria-labelledby="iosTitle">
+    <h3 id="iosTitle">Pasang di iPhone / iPad</h3>
+    <ol>
+      <li>Buka halaman ini di <b>Safari</b>.</li>
+      <li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
+      <li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
+    </ol>
+    <button type="button" class="btn btn-primary btn-block" data-close>Mengerti</button>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    var API_URL = "https://script.google.com/macros/s/AKfycbwPx4Uz71xK4iVXRsiZf42MGA4clcpDCtpag9FCRCz3ciuIxT77KQAC3DnaFq5hpOQQxw/exec";
+  (function () {
+    "use strict";
 
-    var state = { profil: null, slip: [], tahun: "semua", kata: "" };
-    var toastTimer = null;
+    var API_URL = "https://script.google.com/macros/s/AKfycbyk1vhqG4x4BFCMlVLtEcT9CluDKd5H3Ys9YTfb0vdzEapgMXOcPYTVA-zw95p_nyoOnQ/exec";
+    var STORE_KEY = "slipgaji:v2";
+    var TIMEOUT_MS = 30000;
 
-    function $(id) { return document.getElementById(id); }
+    var $ = function (id) { return document.getElementById(id); };
+    var state = { data: null, token: null, remember: false, year: "all" };
+    var installEvt = null;
+    var toastTimer;
 
-    function el(tag, className, teks) {
-      var node = document.createElement(tag);
-      if (className) node.className = className;
-      if (teks !== undefined) node.textContent = teks;
-      return node;
-    }
-
-    document.addEventListener("DOMContentLoaded", function () {
-      $("nikKtp").addEventListener("input", formatNik);
-      $("formLogin").addEventListener("submit", handleLogin);
-      $("togglePassword").addEventListener("click", togglePasswordVisibility);
-      $("btnLogout").addEventListener("click", logout);
-
-      $("searchSlip").addEventListener("input", function (e) {
-        state.kata = e.target.value.trim().toLowerCase();
-        $("btnClearSearch").hidden = !e.target.value;
-        renderSlip();
-      });
-      $("searchSlip").addEventListener("keydown", function (e) {
-        if (e.key === "Escape") clearSearch();
-      });
-      $("btnClearSearch").addEventListener("click", clearSearch);
-      $("filterTahun").addEventListener("change", function (e) {
-        state.tahun = e.target.value;
-        renderSlip();
-      });
-
-      $("nikKtp").focus();
-    });
-
-    function clearSearch() {
-      $("searchSlip").value = "";
-      state.kata = "";
-      $("btnClearSearch").hidden = true;
-      renderSlip();
-      $("searchSlip").focus();
-    }
-
-    /* ---------- Login ---------- */
-    function formatNik(e) {
-      var nik = e.target.value.replace(/\D/g, "").slice(0, 16);
-      e.target.value = nik;
-      var counter = $("nikCounter");
-      counter.textContent = nik.length + "/16";
-      counter.className = nik.length === 16 ? "ok" : "";
-    }
-
-    function togglePasswordVisibility() {
-      var input = $("password");
-      var icon = $("togglePasswordIcon");
-      var tampil = input.type === "password";
-
-      input.type = tampil ? "text" : "password";
-      icon.className = tampil ? "bi bi-eye-slash" : "bi bi-eye";
-      $("togglePassword").setAttribute("aria-pressed", String(tampil));
-      $("togglePassword").setAttribute("aria-label", tampil ? "Sembunyikan password" : "Tampilkan password");
-    }
-
-    async function handleLogin(event) {
-      event.preventDefault();
-
-      var nik = $("nikKtp").value.replace(/\D/g, "");
-      var password = $("password").value;
-
-      hideAlert();
-      if (nik.length !== 16) {
-        showAlert("NIK KTP harus terdiri dari 16 digit angka.");
-        $("nikKtp").focus();
-        return;
+    /* ---------------- Penyimpanan sesi ---------------- */
+    var store = {
+      read: function () {
+        try {
+          var raw = localStorage.getItem(STORE_KEY) || sessionStorage.getItem(STORE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      },
+      write: function (obj, persist) {
+        try {
+          var raw = JSON.stringify(obj);
+          (persist ? localStorage : sessionStorage).setItem(STORE_KEY, raw);
+          (persist ? sessionStorage : localStorage).removeItem(STORE_KEY);
+        } catch (e) { /* storage penuh / diblokir: abaikan */ }
+      },
+      clear: function () {
+        try { localStorage.removeItem(STORE_KEY); sessionStorage.removeItem(STORE_KEY); } catch (e) {}
       }
-      if (!password.trim()) {
-        showAlert("Password (tanggal lahir) wajib diisi.");
-        $("password").focus();
-        return;
+    };
+
+    /* ---------------- API ---------------- */
+    function api(body) {
+      var ctrl = "AbortController" in window ? new AbortController() : null;
+      var timer = ctrl && setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS);
+      return fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body),
+        signal: ctrl ? ctrl.signal : undefined,
+        cache: "no-store"
+      }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }).finally(function () { clearTimeout(timer); });
+    }
+
+    /* ---------------- Boot ---------------- */
+    function boot() {
+      bindEvents();
+      var saved = store.read();
+      if (saved && saved.data && saved.data.profil) {
+        state.token = saved.token || null;
+        state.remember = !!saved.remember;
+        showApp(saved.data, { animate: false });
+        if (state.token && navigator.onLine) refreshSession();
+      } else {
+        showLogin();
       }
+      updateOnline();
+      registerSW();
+    }
 
-      setLoading(true);
-      try {
-        var res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ nik: nik, password: password })
-        });
-        var response = await res.json();
-        setLoading(false);
-
-        if (!response || response.error) {
-          showAlert(response && response.error ? response.error : "Respons server tidak valid.");
+    function refreshSession() {
+      api({ action: "session", token: state.token }).then(function (res) {
+        if (res && res.expired) {
+          endSession("Sesi Anda sudah berakhir. Silakan masuk kembali.");
           return;
         }
-        tampilkanDashboard(response);
-      } catch (err) {
-        setLoading(false);
-        showAlert("Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
-      }
+        if (res && !res.error && res.profil) {
+          state.token = res.token || state.token;
+          persist(res);
+          showApp(res, { animate: false, keepYear: true });
+        }
+      }).catch(function () { /* tetap pakai data tersimpan */ });
     }
 
-    function setLoading(aktif) {
-      $("btnLogin").disabled = aktif;
-      $("loadingSpinner").hidden = !aktif;
-      $("btnText").textContent = aktif ? "Memverifikasi..." : "Masuk ke Portal";
+    function persist(data) {
+      state.data = data;
+      if (!state.token) return; // backend lama tanpa token: tidak disimpan
+      store.write({ token: state.token, remember: state.remember, data: { profil: data.profil, slip: data.slip }, at: Date.now() }, state.remember);
     }
 
-    function showAlert(pesan) {
-      var box = $("alertMessage");
-      $("alertText").textContent = pesan;
-      box.hidden = false;
-      box.classList.remove("shake");
-      void box.offsetWidth; // memulai ulang animasi
-      box.classList.add("shake");
+    /* ---------------- Login ---------------- */
+    function bindEvents() {
+      var nik = $("nik"), pass = $("pass");
+
+      nik.addEventListener("input", function () {
+        var v = nik.value.replace(/\D/g, "").slice(0, 16);
+        if (v !== nik.value) nik.value = v;
+        var c = $("nikCount");
+        c.textContent = v.length + "/16";
+        c.className = v.length === 16 ? "ok" : "";
+        if (v.length) clearFieldError(nik);
+        if (v.length === 16 && document.activeElement === nik) pass.focus();
+      });
+      nik.addEventListener("blur", function () {
+        if (nik.value && nik.value.length !== 16) fieldError(nik, "NIK KTP harus 16 digit. Baru " + nik.value.length + " digit.");
+      });
+      pass.addEventListener("input", function () {
+        var v = pass.value.replace(/\D/g, "").slice(0, 8);
+        if (v !== pass.value) pass.value = v;
+        if (v.length) clearFieldError(pass);
+      });
+      pass.addEventListener("blur", function () {
+        if (pass.value && !(/^\d{8}$/.test(pass.value) && validDate(pass.value))) fieldError(pass, "Tanggal lahir tidak valid. Gunakan format DDMMYYYY.");
+      });
+
+      $("togglePass").addEventListener("click", function () {
+        var show = pass.type === "password";
+        pass.type = show ? "text" : "password";
+        this.setAttribute("aria-pressed", String(show));
+        this.setAttribute("aria-label", show ? "Sembunyikan tanggal lahir" : "Tampilkan tanggal lahir");
+        this.querySelector("use").setAttribute("href", show ? "#i-eye-off" : "#i-eye");
+      });
+
+      $("formLogin").addEventListener("submit", onLogin);
+      $("btnLogout").addEventListener("click", function () { endSession("Anda telah keluar."); });
+
+      $("chips").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-year]");
+        if (!b || b.dataset.year === state.year) return;
+        state.year = b.dataset.year;
+        renderChips();
+        renderList();
+      });
+      $("list").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-i]");
+        if (b) openViewer(state.data.slip[Number(b.dataset.i)]);
+      });
+      $("latestView").addEventListener("click", function () { openViewer(state.data.slip[0]); });
+
+      // Dialog
+      document.querySelectorAll("dialog [data-close]").forEach(function (b) {
+        b.addEventListener("click", function () { closeDialog(b.closest("dialog")); });
+      });
+      document.querySelectorAll("dialog").forEach(function (d) {
+        d.addEventListener("click", function (e) { if (e.target === d && d.id === "iosHint") closeDialog(d); });
+        d.addEventListener("close", onDialogClosed);
+      });
+      window.addEventListener("popstate", function () {
+        document.querySelectorAll("dialog[open]").forEach(function (d) { d.close(); });
+      });
+      $("viewerFrame").addEventListener("load", function () {
+        if (!this.src || this.src === "about:blank") return;
+        this.classList.add("ready");
+        $("viewerLoading").hidden = true;
+      });
+
+      // Install PWA
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        installEvt = e;
+        toggleInstall(true);
+      });
+      window.addEventListener("appinstalled", function () {
+        installEvt = null;
+        toggleInstall(false);
+        toast("Aplikasi berhasil dipasang.");
+      });
+      if (isIOS() && !isStandalone()) toggleInstall(true);
+      document.querySelectorAll("[data-install]").forEach(function (b) { b.addEventListener("click", install); });
+
+      // Tema terang/gelap
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (b) { b.addEventListener("click", toggleTheme); });
+      var mq = matchMedia("(prefers-color-scheme: dark)");
+      var onSystem = function () { if (!document.documentElement.hasAttribute("data-theme")) syncTheme(); };
+      mq.addEventListener ? mq.addEventListener("change", onSystem) : mq.addListener(onSystem);
+      syncTheme();
+      var yr = String(new Date().getFullYear());
+      document.querySelectorAll("[data-year]").forEach(function (s) { s.textContent = yr; });
+
+      // Lain-lain
+      window.addEventListener("online", updateOnline);
+      window.addEventListener("offline", updateOnline);
+      var topbar = $("topbar"), ticking = false;
+      window.addEventListener("scroll", function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          topbar.classList.toggle("scrolled", window.scrollY > 4);
+          ticking = false;
+        });
+      }, { passive: true });
     }
 
-    function hideAlert() {
-      $("alertMessage").hidden = true;
-    }
-
-    /* ---------- Dashboard ---------- */
-    function tampilkanDashboard(data) {
-      state.profil = data.profil;
-      state.slip = data.slip || [];
-      state.tahun = "semua";
-      state.kata = "";
-
-      var profil = data.profil;
-      var namaDepan = String(profil.nama).split(/\s+/)[0] || "";
-
-      $("greeting").textContent = salam() + ",";
-      $("heroNama").textContent = namaDepan;
-      $("heroNik").textContent = profil.nikKaryawan;
-      $("headerNama").textContent = profil.nama;
-      $("avatar").textContent = inisial(profil.nama);
-
-      $("profNama").textContent = profil.nama;
-      $("profNik").textContent = profil.nikKaryawan;
-      $("profDept").textContent = profil.departemen || "-";
-      $("profJabatan").textContent = profil.jabatan || "-";
-
-      var tahunList = unikTahun();
-      var terbaru = state.slip[0];
-      var terlama = state.slip[state.slip.length - 1];
-
-      hitungAngka($("statTotal"), state.slip.length);
-      $("statTerbaru").textContent = terbaru ? terbaru.bulan : "-";
-      $("statTerbaruTahun").textContent = terbaru ? terbaru.tahun : "";
-      $("statTerlama").textContent = terlama ? terlama.bulan : "-";
-      $("statTerlamaTahun").textContent = terlama ? terlama.tahun : "";
-      hitungAngka($("statTahun"), tahunList.length);
-
-      $("searchSlip").value = "";
-      $("btnClearSearch").hidden = true;
-
-      renderFilterTahun(tahunList);
-      renderSlip();
-
-      $("loginView").hidden = true;
-      $("password").value = "";
-      $("dashView").hidden = false;
-      replayAnimasi($("dashView"));
-      window.scrollTo(0, 0);
-      toast("Selamat datang, " + namaDepan + "!");
-    }
-
-    function logout() {
-      state.profil = null;
-      state.slip = [];
-      state.tahun = "semua";
-      state.kata = "";
-
-      $("formLogin").reset();
-      $("password").type = "password";
-      $("togglePasswordIcon").className = "bi bi-eye";
-      $("togglePassword").setAttribute("aria-pressed", "false");
-      $("togglePassword").setAttribute("aria-label", "Tampilkan password");
-      formatNik({ target: $("nikKtp") });
+    function onLogin(e) {
+      e.preventDefault();
+      var nik = $("nik").value, pass = $("pass").value;
       hideAlert();
+      var bad = null;
+      if (nik.length !== 16) {
+        fieldError($("nik"), nik.length ? "NIK KTP harus 16 digit. Baru " + nik.length + " digit." : "Masukkan NIK KTP Anda.");
+        bad = $("nik");
+      }
+      if (!/^\d{8}$/.test(pass) || !validDate(pass)) {
+        fieldError($("pass"), pass ? "Tanggal lahir tidak valid. Gunakan format DDMMYYYY." : "Masukkan tanggal lahir Anda.");
+        bad = bad || $("pass");
+      }
+      if (bad) { bad.focus(); return; }
+      if (!navigator.onLine) return fail("Tidak ada koneksi internet.");
 
-      $("dashView").hidden = true;
-      $("loginView").hidden = false;
-      replayAnimasi($("loginView"));
-      $("nikKtp").focus();
-      toast("Anda telah keluar.");
+      setLoading(true);
+      api({ action: "login", nik: nik, password: pass }).then(function (res) {
+        setLoading(false);
+        if (!res || res.error || !res.profil) return fail((res && res.error) || "Respons server tidak valid.");
+        state.token = res.token || null;
+        state.remember = $("remember").checked;
+        state.year = "all";
+        persist(res);
+        $("pass").value = "";
+        showApp(res, { animate: true });
+        toast(salam() + ", " + firstName(res.profil.nama) + ".");
+      }).catch(function (err) {
+        setLoading(false);
+        fail(err && err.name === "AbortError"
+          ? "Server terlalu lama merespons. Coba lagi."
+          : "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
+      });
     }
 
-    function unikTahun() {
-      var daftar = [];
-      state.slip.forEach(function (item) {
-        if (daftar.indexOf(item.tahun) === -1) daftar.push(item.tahun);
-      });
-      return daftar;
+    function validDate(s) {
+      var d = +s.slice(0, 2), m = +s.slice(2, 4), y = +s.slice(4);
+      var dt = new Date(y, m - 1, d);
+      return y > 1900 && dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
     }
 
-    function renderFilterTahun(tahunList) {
-      var select = $("filterTahun");
-      select.textContent = "";
-
-      ["semua"].concat(tahunList).forEach(function (t) {
-        var opsi = el("option", null, t === "semua" ? "Semua tahun" : "Tahun " + t);
-        opsi.value = t;
-        select.appendChild(opsi);
-      });
-      select.value = state.tahun;
+    function setLoading(on) {
+      var b = $("btnLogin");
+      b.disabled = on;
+      b.querySelector(".spinner").hidden = !on;
+      b.querySelector(".label-text").textContent = on ? "Memeriksa…" : "Masuk";
     }
 
-    function renderSlip() {
-      var grid = $("slipGrid");
-      grid.textContent = "";
+    function fail(msg, focusEl) {
+      var a = $("alert");
+      $("alertText").textContent = msg;
+      a.hidden = false;
+      a.classList.remove("shake");
+      void a.offsetWidth;
+      a.classList.add("shake");
+      if (focusEl) focusEl.focus();
+    }
+    function hideAlert() { $("alert").hidden = true; }
 
-      var hasil = state.slip.filter(function (item) {
-        var cocokTahun = state.tahun === "semua" || item.tahun === state.tahun;
-        var cocokKata = (item.bulan + " " + item.tahun).toLowerCase().indexOf(state.kata) > -1;
-        return cocokTahun && cocokKata;
-      });
-
-      hasil.forEach(function (item, i) {
-        grid.appendChild(buatKartuSlip(item, item === state.slip[0], i));
-      });
-
-      $("jumlahHasil").textContent = hasil.length + " arsip";
-      $("noDataMessage").hidden = state.slip.length > 0;
-      $("noMatchMessage").hidden = state.slip.length === 0 || hasil.length > 0;
+    function fieldError(input, msg) {
+      var box = $(input.id + "Err");
+      box.querySelector("span").textContent = msg;
+      box.hidden = false;
+      input.setAttribute("aria-invalid", "true");
+    }
+    function clearFieldError(input) {
+      $(input.id + "Err").hidden = true;
+      input.removeAttribute("aria-invalid");
     }
 
-    function buatKartuSlip(item, terbaru, index) {
-      var card = el("article", "slip-card fade-up");
-      card.style.animationDelay = Math.min(index, 12) * 40 + "ms";
+    function endSession(msg) {
+      if (state.token) {
+        try { api({ action: "logout", token: state.token }).catch(function () {}); } catch (e) {}
+      }
+      store.clear();
+      state = { data: null, token: null, remember: false, year: "all" };
+      $("formLogin").reset();
+      $("nikCount").textContent = "0/16";
+      $("nikCount").className = "";
+      clearFieldError($("nik"));
+      clearFieldError($("pass"));
+      showLogin();
+      if (msg) toast(msg);
+    }
 
-      var icon = el("div", "slip-icon");
-      icon.appendChild(el("i", "bi bi-file-earmark-pdf-fill"));
-      card.appendChild(icon);
+    /* ---------------- Tampilan ---------------- */
+    function swap(show, hide) {
+      hide.hidden = true;
+      show.hidden = false;
+      show.classList.remove("view");
+      void show.offsetWidth;
+      show.classList.add("view");
+      window.scrollTo(0, 0);
+    }
 
-      if (terbaru) card.appendChild(el("span", "badge-new", "Terbaru"));
+    function showLogin() {
+      swap($("loginView"), $("appView"));
+      document.title = "Masuk · Slip Gaji";
+      if (!matchMedia("(pointer: coarse)").matches) $("nik").focus();
+    }
 
-      card.appendChild(el("h4", "slip-title", item.bulan));
-      card.appendChild(el("div", "slip-year", "Tahun " + item.tahun));
+    function showApp(data, opt) {
+      state.data = data;
+      var p = data.profil, slip = data.slip || [];
+      if (!opt.keepYear) state.year = "all";
+      if (state.year !== "all" && !slip.some(function (s) { return s.tahun === state.year; })) state.year = "all";
 
-      var aksi = el("div", "slip-actions");
+      $("greet").textContent = salam() + ",";
+      $("nama").textContent = p.nama;
+      var meta = $("meta");
+      meta.textContent = "";
+      [p.nikKaryawan, p.departemen, p.jabatan].forEach(function (t) {
+        if (!t) return;
+        var li = document.createElement("li");
+        li.textContent = t;
+        meta.appendChild(li);
+      });
 
-      var lihat = el("a", "btn btn-solid btn-primary-soft");
-      lihat.href = item.linkPdf;
-      lihat.target = "_blank";
-      lihat.rel = "noopener";
-      lihat.appendChild(el("i", "bi bi-eye"));
-      lihat.appendChild(el("span", null, "Lihat"));
-      aksi.appendChild(lihat);
+      $("statTotal").textContent = slip.length + " slip";
+      $("statRange").textContent = slip.length
+        ? short(slip[slip.length - 1]) + " – " + short(slip[0])
+        : "–";
 
-      if (item.linkUnduh) {
-        var unduh = el("a", "btn btn-ghost");
-        unduh.href = item.linkUnduh;
-        unduh.target = "_blank";
-        unduh.rel = "noopener";
-        unduh.appendChild(el("i", "bi bi-download"));
-        unduh.appendChild(el("span", null, "Unduh"));
-        aksi.appendChild(unduh);
+      var latest = slip[0];
+      $("latest").hidden = !latest;
+      if (latest) {
+        $("latestNum").textContent = pad(monthNum(latest));
+        $("latestTitle").textContent = latest.bulan + " " + latest.tahun;
+        $("latestDl").href = latest.linkUnduh || latest.linkPdf;
       }
 
-      card.appendChild(aksi);
-      return card;
+      renderChips();
+      renderList(opt.animate !== false);
+
+      if ($("appView").hidden) swap($("appView"), $("loginView"));
+      document.title = "Slip Gaji · " + firstName(p.nama);
     }
 
-    /* ---------- Utilitas ---------- */
+    function years() {
+      var seen = {}, out = [];
+      (state.data.slip || []).forEach(function (s) {
+        if (!seen[s.tahun]) { seen[s.tahun] = 1; out.push(s.tahun); }
+      });
+      return out;
+    }
+
+    function renderChips() {
+      var ys = years(), box = $("chips");
+      box.hidden = ys.length < 2;
+      var frag = document.createDocumentFragment();
+      ["all"].concat(ys).forEach(function (y) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.dataset.year = y;
+        b.textContent = y === "all" ? "Semua" : y;
+        b.setAttribute("aria-pressed", String(state.year === y));
+        frag.appendChild(b);
+      });
+      box.textContent = "";
+      box.appendChild(frag);
+    }
+
+    function renderList(animate) {
+      var slip = state.data.slip || [];
+      var list = $("list");
+      var frag = document.createDocumentFragment();
+      var groups = {}, order = [], shown = 0;
+
+      slip.forEach(function (s, i) {
+        if (state.year !== "all" && s.tahun !== state.year) return;
+        if (!groups[s.tahun]) { groups[s.tahun] = []; order.push(s.tahun); }
+        groups[s.tahun].push(i);
+      });
+
+      order.forEach(function (y) {
+        var sec = document.createElement("section");
+        sec.className = "group";
+        var h = document.createElement("h3");
+        h.className = "group-title";
+        h.innerHTML = "<span></span><span></span>";
+        h.firstChild.textContent = y;
+        h.lastChild.textContent = groups[y].length + " slip";
+        sec.appendChild(h);
+
+        var ul = document.createElement("ul");
+        ul.className = "rows panel";
+        groups[y].forEach(function (i) {
+          var s = slip[i];
+          var li = document.createElement("li");
+          if (animate) li.style.animationDelay = Math.min(shown, 10) * 28 + "ms";
+          else li.style.animation = "none";
+          shown++;
+
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "row";
+          b.dataset.i = i;
+          b.setAttribute("aria-label", "Lihat slip " + s.bulan + " " + s.tahun);
+          b.innerHTML =
+            '<span class="num"></span>' +
+            '<span class="row-text"><span class="row-title"></span><span class="row-sub"></span></span>' +
+            (i === 0 ? '<span class="tag">Baru</span>' : "") +
+            '<svg aria-hidden="true" class="icon chev"><use href="#i-chev"/></svg>';
+          b.querySelector(".num").textContent = pad(monthNum(s));
+          b.querySelector(".row-title").textContent = s.bulan;
+          b.querySelector(".row-sub").textContent = "Slip gaji " + short(s);
+          li.appendChild(b);
+          ul.appendChild(li);
+        });
+        sec.appendChild(ul);
+        frag.appendChild(sec);
+      });
+
+      list.textContent = "";
+      list.appendChild(frag);
+      $("count").textContent = shown ? shown + " dokumen" : "";
+      $("empty").hidden = slip.length > 0;
+    }
+
+    /* ---------------- Viewer ---------------- */
+    function fileId(s) {
+      if (s.fileId) return s.fileId;
+      var m = String(s.linkPdf || "").match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/);
+      return m ? (m[1] || m[2]) : null;
+    }
+
+    function openViewer(s) {
+      if (!s) return;
+      var id = fileId(s);
+      var frame = $("viewerFrame");
+      $("viewerTitle").textContent = "Slip " + s.bulan + " " + s.tahun;
+      $("viewerOpen").href = s.linkPdf;
+      $("viewerDl").href = s.linkUnduh || s.linkPdf;
+      if (!id) { window.open(s.linkPdf, "_blank", "noopener"); return; }
+
+      frame.classList.remove("ready");
+      $("viewerLoading").hidden = false;
+      frame.src = "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/preview";
+      openDialog($("viewer"));
+    }
+
+    var opener = null;
+    function openDialog(d) {
+      if (d.open) return;
+      opener = document.activeElement;
+      d.showModal();
+      document.documentElement.style.overflow = "hidden";
+      history.pushState({ dialog: d.id }, "");
+    }
+    function closeDialog(d) {
+      if (history.state && history.state.dialog === d.id) history.back();
+      else d.close();
+    }
+    function onDialogClosed(e) {
+      document.documentElement.style.overflow = "";
+      if (e.target.id === "viewer") {
+        var f = $("viewerFrame");
+        f.classList.remove("ready");
+        f.removeAttribute("src");
+      }
+      if (history.state && history.state.dialog === e.target.id) history.back();
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+      opener = null;
+    }
+
+    /* ---------------- PWA ---------------- */
+    function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+    function isStandalone() { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+    function toggleInstall(on) {
+      document.querySelectorAll("[data-install]").forEach(function (b) { b.hidden = !on || isStandalone(); });
+    }
+    function install() {
+      if (installEvt) {
+        installEvt.prompt();
+        installEvt.userChoice.finally(function () { installEvt = null; toggleInstall(false); });
+      } else if (isIOS()) {
+        openDialog($("iosHint"));
+      }
+    }
+    function registerSW() {
+      if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").then(function (reg) {
+          reg.addEventListener("updatefound", function () {
+            var w = reg.installing;
+            w && w.addEventListener("statechange", function () {
+              if (w.state === "installed" && navigator.serviceWorker.controller) {
+                toast("Versi baru tersedia. Muat ulang untuk memperbarui.");
+              }
+            });
+          });
+        }).catch(function () {});
+      });
+    }
+    function updateOnline() { $("offline").hidden = navigator.onLine; }
+
+    /* ---------------- Tema ---------------- */
+    function isDark() {
+      var t = document.documentElement.getAttribute("data-theme");
+      return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    function syncTheme() {
+      var dark = isDark(), root = document.documentElement;
+      dark ? root.setAttribute("data-dark", "") : root.removeAttribute("data-dark");
+      $("themeColor").content = dark ? "#111312" : "#f4f3ef";
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+        b.setAttribute("aria-label", dark ? "Ganti ke tema terang" : "Ganti ke tema gelap");
+        b.title = dark ? "Tema terang" : "Tema gelap";
+      });
+    }
+    var themeTimer;
+    function toggleTheme() {
+      var root = document.documentElement, next = isDark() ? "light" : "dark";
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        root.classList.add("theme-anim");
+        clearTimeout(themeTimer);
+        themeTimer = setTimeout(function () { root.classList.remove("theme-anim"); }, 320);
+      }
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("slipgaji:theme", next); } catch (e) {}
+      syncTheme();
+    }
+
+    /* ---------------- Utilitas ---------------- */
+    var BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    function monthNum(s) { return Number(s.bulanAngka) || BULAN.indexOf(s.bulan) + 1; }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function short(s) { return String(s.bulan).slice(0, 3) + " " + s.tahun; }
+    function firstName(n) { return String(n || "").split(/\s+/)[0]; }
     function salam() {
-      // Jam dihitung dalam zona WIB agar tidak ikut zona waktu iframe/browser
-      var jam = Number(new Intl.DateTimeFormat("en-US", {
-        hour: "numeric",
-        hourCycle: "h23",
-        timeZone: "Asia/Jakarta"
-      }).format(new Date()));
-      if (jam < 11) return "Selamat pagi";
-      if (jam < 15) return "Selamat siang";
-      if (jam < 18) return "Selamat sore";
-      return "Selamat malam";
+      var h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Jakarta" }).format(new Date()));
+      return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
     }
-
-    function inisial(nama) {
-      return String(nama).split(/\s+/).slice(0, 2).map(function (s) {
-        return s.charAt(0);
-      }).join("").toUpperCase();
-    }
-
-    function hitungAngka(node, target) {
-      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce || target === 0) {
-        node.textContent = target;
-        return;
-      }
-      var durasi = 700;
-      var mulai = performance.now();
-      function tick(now) {
-        var p = Math.min((now - mulai) / durasi, 1);
-        node.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-    }
-
-    function replayAnimasi(node) {
-      node.classList.remove("view-enter");
-      void node.offsetWidth;
-      node.classList.add("view-enter");
-    }
-
-    function toast(pesan) {
+    function toast(msg) {
       var t = $("toast");
-      t.textContent = pesan;
+      t.textContent = msg;
       t.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+      toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2800);
     }
+
+    boot();
+  })();
   </script>
 </body>
 </html>
